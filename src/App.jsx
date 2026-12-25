@@ -186,6 +186,9 @@ function ClaimApp() {
     (claim) => claim.manager_id === profile.id && claim.status === 'submitted'
   );
   const adminQueue = isSuperAdmin ? claims.filter((claim) => claim.status === 'manager_approved') : [];
+  const unassignedQueue = isSuperAdmin
+    ? claims.filter((claim) => claim.status === 'submitted' && !claim.manager_id)
+    : [];
 
   return (
     <div className="app-shell">
@@ -253,6 +256,7 @@ function ClaimApp() {
             profile={profile}
             managerQueue={managerQueue}
             adminQueue={adminQueue}
+            unassignedQueue={unassignedQueue}
             users={users}
             onChanged={refresh}
             isSuperAdmin={isSuperAdmin}
@@ -860,7 +864,7 @@ function ReceiptLinks({ receipts }) {
   ));
 }
 
-function ApprovalsView({ supabase, profile, managerQueue, adminQueue, users, onChanged, isSuperAdmin }) {
+function ApprovalsView({ supabase, profile, managerQueue, adminQueue, unassignedQueue, users, onChanged, isSuperAdmin }) {
   const [claimantFilter, setClaimantFilter] = useState('');
   const [selectedManagerClaimIds, setSelectedManagerClaimIds] = useState([]);
   const [selectedAdminClaimIds, setSelectedAdminClaimIds] = useState([]);
@@ -966,6 +970,19 @@ function ApprovalsView({ supabase, profile, managerQueue, adminQueue, users, onC
         <div className="filters">
           <UserSubmissionFilter users={users} value={claimantFilter} onChange={setClaimantFilter} />
         </div>
+      )}
+      {isSuperAdmin && unassignedQueue.length > 0 && (
+        <>
+          <div className="section-heading"><div><p>Assignment needed</p><h3>Unassigned Submissions</h3></div></div>
+          <div className="notice">Assign each employee a manager in Settings to route these submissions into the approval workflow.</div>
+          <div className="claim-list">
+            {unassignedQueue
+              .filter((claim) => !claimantFilter || claim.claimant_id === claimantFilter)
+              .map((claim) => (
+                <ClaimCard key={claim.id} claim={claim} canViewReceipts />
+              ))}
+          </div>
+        </>
       )}
       <div className="section-heading"><div><p>Manager queue</p><h3>Claims Waiting for You</h3></div></div>
       {filteredManagerQueue.length > 0 && (

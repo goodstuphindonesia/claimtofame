@@ -79,6 +79,16 @@ export async function handler(event) {
     const { error } = await supabase.from('profiles').update(allowed).eq('id', id);
     if (error) return { statusCode: 500, body: error.message };
 
+    if ('manager_id' in allowed && allowed.manager_id) {
+      const { error: routingError } = await supabase
+        .from('claims')
+        .update({ manager_id: allowed.manager_id })
+        .eq('claimant_id', id)
+        .eq('status', 'submitted')
+        .is('manager_id', null);
+      if (routingError) return { statusCode: 500, body: routingError.message };
+    }
+
     await supabase.from('audit_logs').insert({
       actor_id: auth.profile.id,
       action: 'user_updated',
